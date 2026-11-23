@@ -1,10 +1,16 @@
 package main
 
 import (
+	// "database/sql"
 	"fmt"
 	"log"
 	"net/http"
+	// "os"
 	"sync/atomic"
+
+	// "github.com/Skan22/internal/database"
+	"github.com/joho/godotenv"
+	_ "github.com/lib/pq"
 )
 
 const port = "8080"
@@ -15,9 +21,16 @@ type apiConfig struct {
 }
 
 func main() {
+	godotenv.Load()
+	// dbUrl:=os.Getenv("DB_URL")
 	apiCfg := apiConfig{}
-
+	// db,err:=sql.Open("postgres",dbUrl)
+	// if err!=nil{
+	// 	log.Printf("Error initiating DB")
+	// }
+	// // dbQueries := database.New(db)
 	RequestRouter := http.NewServeMux()
+	
 	Server := &http.Server{
 		Addr:    ":" + port,
 		Handler: RequestRouter,
