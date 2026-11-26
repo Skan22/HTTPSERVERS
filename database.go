@@ -3,7 +3,7 @@ package main
 import (
 	"encoding/json"
 	"time"
-	"uuid"
+	"github.com/google/uuid"
 
 	"net/http"
 

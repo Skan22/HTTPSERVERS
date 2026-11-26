@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"unicode/utf8"
-	"uuid"
+	"github.com/google/uuid"
 	"time"
 	"github.com/Skan22/internal/database"
 )
@@ -16,7 +16,7 @@ type respBodyChirp struct {
 	Body     string `json:"body"`
 	UserID uuid.UUID `json:"user_id"`
 }
-func ChirpHandler(dbQ *database.Queries) http.HandlerFunc {
+func CreateChirpHandler(dbQ *database.Queries) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		type parameters struct {
 			Body string `json:"body"`
@@ -66,6 +66,47 @@ func ChirpHandler(dbQ *database.Queries) http.HandlerFunc {
 	}
 }
 
+
+
+func GetChirpHandler(dbQ *database.Queries) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id,_:=uuid.Parse(r.PathValue("chirpID"))
+		chirp,err:= dbQ.GetChirpbyID(r.Context(),id)
+		if err!=nil{
+			respondWithError(w,404,"Chirp Doesnt Exist",err)
+			return 
+		}
+		respBodyChirp := respBodyChirp{
+			ID:uuid.UUID(chirp.ID) ,
+			CreatedAt: chirp.CreatedAt,
+			UpdatedAt: chirp.UpdatedAt,
+			Body: chirp.Body,
+			UserID: uuid.UUID(chirp.UserID),
+		}
+		respondWithJSON(w,http.StatusOK,respBodyChirp)
+
+		}
+}
+
+
+
+func GetChirpsHandler(dbQ *database.Queries) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+			var respBodyChirps []respBodyChirp
+			Chirps,err:=dbQ.GetAllChirps(r.Context())
+			if err!=nil{
+				respondWithError(w,500,"Error fetching chirps",err)
+				return
+			}
+			for _,chirp:=range Chirps{
+				respBodyChirps = append(respBodyChirps, respBodyChirp(chirp))
+			}
+			respondWithJSON(w,http.StatusOK,respBodyChirps)
+		}
+}
+
+
+	
 func cleanBody(Body string) string {
 	profaneWords := map[string]struct{} {
 		"kerfuffle" :{},
