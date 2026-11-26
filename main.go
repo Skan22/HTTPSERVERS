@@ -49,7 +49,7 @@ func main() {
 	RequestRouter.Handle("GET /api/healthz", healthHandler())
 	RequestRouter.Handle("GET /admin/metrics", apiCfg.metricsHandler())
 	RequestRouter.Handle("POST /admin/reset", apiCfg.resetMetricsHandler())
-	RequestRouter.Handle("POST /api/validate_chirp", validateChirpHandler())
+	RequestRouter.Handle("POST /api/chirps", ChirpHandler(dbQueries))
 	RequestRouter.Handle("POST /api/users",createUserHandler(dbQueries))
 	fmt.Printf("Serving files from :  %s \n on port  : %s", rootdir, port)
 	log.Fatal(Server.ListenAndServe())
