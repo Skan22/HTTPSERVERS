@@ -24,7 +24,7 @@ func (apiCfg *apiConfig)CreateChirpHandler(dbQ *database.Queries) http.HandlerFu
 	return func(w http.ResponseWriter, r *http.Request) {
 		type parameters struct {
 			Body   string    `json:"body"`
-			UserId uuid.UUID `json:"user_id"`
+
 		}
 		type returnVals struct {
 			Valid       bool   `json:"valid"`
@@ -36,6 +36,10 @@ func (apiCfg *apiConfig)CreateChirpHandler(dbQ *database.Queries) http.HandlerFu
 		respBody := returnVals{}
 
 		BearerToken,err:= auth.GetBearerToken(r.Header)
+		if err!=nil{
+			respondWithError(w,500," Error retriving bearer token",err)
+			return 
+		}
 
 		validatedID,err:=auth.ValidateJWT(BearerToken,apiCfg.jwtKey)
 		if  err!=nil {
@@ -45,9 +49,8 @@ func (apiCfg *apiConfig)CreateChirpHandler(dbQ *database.Queries) http.HandlerFu
 		err = json.NewDecoder(r.Body).Decode(&params)
 
 		if err != nil {
-
 			respondWithError(w, http.StatusBadRequest, "Invalid JSON", err)
-
+			return
 		} else if utf8.RuneCountInString(params.Body) > 140 {
 
 			respondWithError(w, http.StatusBadRequest, "Chirp is too long", err)
@@ -57,16 +60,21 @@ func (apiCfg *apiConfig)CreateChirpHandler(dbQ *database.Queries) http.HandlerFu
 			respBody.Valid = true
 			respBody.CleanedBody = cleanBody(params.Body)
 			arg := database.CreateChirpParams{
-					Body:   params.Body,
-				UserID: params.UserId,
+					Body: respBody.CleanedBody,
+				UserID: validatedID,
 			}
-			chirp, _ := dbQ.CreateChirp(r.Context(), arg)
+			chirp, err := dbQ.CreateChirp(r.Context(), arg)
+			if err != nil {
+	
+				respondWithError(w, 500, "internal server error", err)
+				return
+			}
 			respBodyChirp := respBodyChirp{
 				ID:        uuid.UUID(chirp.ID),
 				CreatedAt: chirp.CreatedAt,
 				UpdatedAt: chirp.UpdatedAt,
 				Body:      chirp.Body,
-				UserID:    uuid.UUID(validatedID),
+				UserID:    validatedID,
 			}
 			respondWithJSON(w, http.StatusCreated, respBodyChirp)
 
