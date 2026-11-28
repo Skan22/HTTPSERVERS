@@ -18,6 +18,7 @@ type respBodyUser struct {
 	UpdatedAt time.Time `json:"updated_at"`
 	Email     string    `json:"email"`
 	Token string `json:"token"`
+	RefreshToken string `json:"refresh_token"`
 }
 
 // no error handling or bad request logic implemented yet

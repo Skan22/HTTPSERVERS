@@ -15,7 +15,6 @@ func (apiCfg *apiConfig)loginHandler(dbQ *database.Queries) http.HandlerFunc {
 		type request struct {
 			Password string `json:"password"`
 			Email    string `json:"email"`
-			ExpiresIn int `json:"expires_in_seconds"`
 		}
 		req := request{}
 		err := json.NewDecoder(r.Body).Decode(&req)
@@ -34,20 +33,24 @@ func (apiCfg *apiConfig)loginHandler(dbQ *database.Queries) http.HandlerFunc {
 		}
 		
 		if ok {
-			if req.ExpiresIn>3600 || req.ExpiresIn==0{
-				req.ExpiresIn= 3600
-			}
-			Token,err:=auth.MakeJWT(uuid.UUID(User.ID),apiCfg.jwtKey,time.Duration(req.ExpiresIn)*time.Second)
+			
+			Token,err:=auth.MakeJWT(uuid.UUID(User.ID),apiCfg.jwtKey,time.Duration(3600)*time.Second)
 			if err!=nil{
 				respondWithError(w, 500, "", err)
 				return
 			}
+			RefreshTokenParam:=database.RefreshTokenParams{
+				Token: auth.MakeRefreshToken(),
+				UserID: User.ID,
+			}
+			RefreshToken,err:= dbQ.RefreshToken(r.Context(),RefreshTokenParam)
 			respondWithJSON(w, 200, respBodyUser{
 				ID:        uuid.UUID(User.ID),
 				CreatedAt: User.CreatedAt,
 				UpdatedAt: User.UpdatedAt,
 				Email:     User.Email,
 				Token: Token,
+				RefreshToken: RefreshToken.Token,
 			})
 		} else {
 			respondWithError(w, 401, "", err)
