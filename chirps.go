@@ -2,127 +2,118 @@ package main
 
 import (
 	"encoding/json"
+	"github.com/Skan22/internal/database"
+	"github.com/google/uuid"
 	"net/http"
 	"strings"
-	"unicode/utf8"
-	"github.com/google/uuid"
 	"time"
-	"github.com/Skan22/internal/database"
+	"unicode/utf8"
 )
+
 type respBodyChirp struct {
 	ID        uuid.UUID `json:"id"`
-	CreatedAt time.Time	`json:"created_at"`
+	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
-	Body     string `json:"body"`
-	UserID uuid.UUID `json:"user_id"`
+	Body      string    `json:"body"`
+	UserID    uuid.UUID `json:"user_id"`
 }
+
 func CreateChirpHandler(dbQ *database.Queries) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		type parameters struct {
-			Body string `json:"body"`
+			Body   string    `json:"body"`
 			UserId uuid.UUID `json:"user_id"`
 		}
 		type returnVals struct {
-			Valid bool   `json:"valid"`
-			Error string `json:"error"`
-			CleanedBody string  `json:"body"`
+			Valid       bool   `json:"valid"`
+			Error       string `json:"error"`
+			CleanedBody string `json:"body"`
 		}
 
 		params := parameters{}
 		respBody := returnVals{}
 
-
 		err := json.NewDecoder(r.Body).Decode(&params)
 
 		if err != nil {
 
-			respondWithError(w,http.StatusBadRequest,"Invalid JSON",err)
+			respondWithError(w, http.StatusBadRequest, "Invalid JSON", err)
 
 		} else if utf8.RuneCountInString(params.Body) > 140 {
-			
-			respondWithError(w,http.StatusBadRequest,"Chirp is too long",err)
+
+			respondWithError(w, http.StatusBadRequest, "Chirp is too long", err)
 
 		} else {
 			respBody.Valid = true
 			respBody.CleanedBody = cleanBody(params.Body)
 			arg := database.CreateChirpParams{
-				Body : params.Body,
+				Body:   params.Body,
 				UserID: params.UserId,
 			}
-			chirp,_:=dbQ.CreateChirp(r.Context(),arg)
+			chirp, _ := dbQ.CreateChirp(r.Context(), arg)
 			respBodyChirp := respBodyChirp{
-				ID:uuid.UUID(chirp.ID) ,
+				ID:        uuid.UUID(chirp.ID),
 				CreatedAt: chirp.CreatedAt,
 				UpdatedAt: chirp.UpdatedAt,
-				Body: chirp.Body,
-				UserID: uuid.UUID(chirp.UserID),
+				Body:      chirp.Body,
+				UserID:    uuid.UUID(chirp.UserID),
 			}
-			respondWithJSON(w,http.StatusCreated,respBodyChirp)
-			
-			
-		}
+			respondWithJSON(w, http.StatusCreated, respBodyChirp)
 
+		}
 
 	}
 }
-
-
 
 func GetChirpHandler(dbQ *database.Queries) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id,_:=uuid.Parse(r.PathValue("chirpID"))
-		chirp,err:= dbQ.GetChirpbyID(r.Context(),id)
-		if err!=nil{
-			respondWithError(w,404,"Chirp Doesnt Exist",err)
-			return 
+		id, _ := uuid.Parse(r.PathValue("chirpID"))
+		chirp, err := dbQ.GetChirpbyID(r.Context(), id)
+		if err != nil {
+			respondWithError(w, 404, "Chirp Doesnt Exist", err)
+			return
 		}
 		respBodyChirp := respBodyChirp{
-			ID:uuid.UUID(chirp.ID) ,
+			ID:        uuid.UUID(chirp.ID),
 			CreatedAt: chirp.CreatedAt,
 			UpdatedAt: chirp.UpdatedAt,
-			Body: chirp.Body,
-			UserID: uuid.UUID(chirp.UserID),
+			Body:      chirp.Body,
+			UserID:    uuid.UUID(chirp.UserID),
 		}
-		respondWithJSON(w,http.StatusOK,respBodyChirp)
+		respondWithJSON(w, http.StatusOK, respBodyChirp)
 
-		}
+	}
 }
-
-
 
 func GetChirpsHandler(dbQ *database.Queries) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-			var respBodyChirps []respBodyChirp
-			Chirps,err:=dbQ.GetAllChirps(r.Context())
-			if err!=nil{
-				respondWithError(w,500,"Error fetching chirps",err)
-				return
-			}
-			for _,chirp:=range Chirps{
-				respBodyChirps = append(respBodyChirps, respBodyChirp(chirp))
-			}
-			respondWithJSON(w,http.StatusOK,respBodyChirps)
+		var respBodyChirps []respBodyChirp
+		Chirps, err := dbQ.GetAllChirps(r.Context())
+		if err != nil {
+			respondWithError(w, 500, "Error fetching chirps", err)
+			return
 		}
+		for _, chirp := range Chirps {
+			respBodyChirps = append(respBodyChirps, respBodyChirp(chirp))
+		}
+		respondWithJSON(w, http.StatusOK, respBodyChirps)
+	}
 }
 
-
-	
 func cleanBody(Body string) string {
-	profaneWords := map[string]struct{} {
-		"kerfuffle" :{},
-		"sharbert" :{},
-		"fornax" :{}, 
+	profaneWords := map[string]struct{}{
+		"kerfuffle": {},
+		"sharbert":  {},
+		"fornax":    {},
 	}
-	
-	
-	
-	words := strings.Split(Body," ")
 
-	for i,word:= range words {
-		if _,exists := profaneWords[strings.ToLower(word)];exists{
-			words[i]= "****"
+	words := strings.Split(Body, " ")
+
+	for i, word := range words {
+		if _, exists := profaneWords[strings.ToLower(word)]; exists {
+			words[i] = "****"
 		}
 	}
 
-	return strings.Join(words," ")
+	return strings.Join(words, " ")
 }
