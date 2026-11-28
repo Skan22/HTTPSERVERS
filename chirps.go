@@ -2,12 +2,14 @@ package main
 
 import (
 	"encoding/json"
-	"github.com/Skan22/internal/database"
-	"github.com/google/uuid"
 	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/Skan22/internal/auth"
+	"github.com/Skan22/internal/database"
+	"github.com/google/uuid"
 )
 
 type respBodyChirp struct {
@@ -18,7 +20,7 @@ type respBodyChirp struct {
 	UserID    uuid.UUID `json:"user_id"`
 }
 
-func CreateChirpHandler(dbQ *database.Queries) http.HandlerFunc {
+func (apiCfg *apiConfig)CreateChirpHandler(dbQ *database.Queries) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		type parameters struct {
 			Body   string    `json:"body"`
@@ -33,7 +35,14 @@ func CreateChirpHandler(dbQ *database.Queries) http.HandlerFunc {
 		params := parameters{}
 		respBody := returnVals{}
 
-		err := json.NewDecoder(r.Body).Decode(&params)
+		BearerToken,err:= auth.GetBearerToken(r.Header)
+
+		validatedID,err:=auth.ValidateJWT(BearerToken,apiCfg.jwtKey)
+		if  err!=nil {
+			respondWithError(w,401,"unathorized response",err)
+			return
+		}
+		err = json.NewDecoder(r.Body).Decode(&params)
 
 		if err != nil {
 
@@ -43,11 +52,12 @@ func CreateChirpHandler(dbQ *database.Queries) http.HandlerFunc {
 
 			respondWithError(w, http.StatusBadRequest, "Chirp is too long", err)
 
-		} else {
+		
+		}else {
 			respBody.Valid = true
 			respBody.CleanedBody = cleanBody(params.Body)
 			arg := database.CreateChirpParams{
-				Body:   params.Body,
+					Body:   params.Body,
 				UserID: params.UserId,
 			}
 			chirp, _ := dbQ.CreateChirp(r.Context(), arg)
@@ -56,7 +66,7 @@ func CreateChirpHandler(dbQ *database.Queries) http.HandlerFunc {
 				CreatedAt: chirp.CreatedAt,
 				UpdatedAt: chirp.UpdatedAt,
 				Body:      chirp.Body,
-				UserID:    uuid.UUID(chirp.UserID),
+				UserID:    uuid.UUID(validatedID),
 			}
 			respondWithJSON(w, http.StatusCreated, respBodyChirp)
 

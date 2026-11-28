@@ -2,10 +2,11 @@ package main
 
 import (
 	"database/sql"
+
 	"fmt"
 	"log"
 	"net/http"
-	// "time"
+
 
 	"os"
 	"sync/atomic"
@@ -21,6 +22,7 @@ const rootdir = "."
 type apiConfig struct {
 	fileServerHits atomic.Int32
 	platform       string
+	jwtKey string
 }
 
 func main() {
@@ -30,6 +32,9 @@ func main() {
 	// Database inits
 	dbUrl := os.Getenv("DB_URL")
 	apiCfg.platform = os.Getenv("PLATFORM")
+	apiCfg.jwtKey = os.Getenv("JWT_SECRET")
+
+	//JWTBytes,err:=base64.StdEncoding.DecodeString(apiCfg.jwtKey)
 
 	db, err := sql.Open("postgres", dbUrl)
 	if err != nil {
@@ -49,10 +54,10 @@ func main() {
 	RequestRouter.Handle("GET /admin/metrics", apiCfg.metricsHandler())
 	RequestRouter.Handle("POST /admin/reset", apiCfg.resetHandler(dbQueries))
 	RequestRouter.Handle("GET /api/chirps", GetChirpsHandler(dbQueries))
-	RequestRouter.Handle("POST /api/chirps", CreateChirpHandler(dbQueries))
+	RequestRouter.Handle("POST /api/chirps", apiCfg.CreateChirpHandler(dbQueries))
 	RequestRouter.Handle("POST /api/users", createUserHandler(dbQueries))
 	RequestRouter.Handle("GET /api/chirps/{chirpID}", GetChirpHandler(dbQueries))
-	RequestRouter.Handle("POST /api/login", loginHandler(dbQueries))
+	RequestRouter.Handle("POST /api/login", apiCfg.loginHandler(dbQueries))
 	fmt.Printf("Serving files from :  %s \n on port  : %s", rootdir, port)
 	log.Fatal(Server.ListenAndServe())
 

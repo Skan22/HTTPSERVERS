@@ -1,6 +1,9 @@
 package auth
 
 import (
+	"errors"
+	"net/http"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -32,5 +35,15 @@ func ValidateJWT(tokenString, tokenSecret string) (uuid.UUID, error){
 	}
 	return uuid.Parse(sub)
 
+}
+
+
+func GetBearerToken(headers http.Header) (string, error) {
+	token, found := strings.CutPrefix(headers.Get("Authorization"), "Bearer ")
+	token = strings.TrimSpace(token)
+	if !found || token == "" {
+		return "", errors.New("missing or malformed bearer token")
+	}
+	return token, nil
 }
 	 
