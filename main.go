@@ -58,6 +58,9 @@ func main() {
 	RequestRouter.Handle("POST /api/users", createUserHandler(dbQueries))
 	RequestRouter.Handle("GET /api/chirps/{chirpID}", GetChirpHandler(dbQueries))
 	RequestRouter.Handle("POST /api/login", apiCfg.loginHandler(dbQueries))
+	RequestRouter.Handle("POST /api/refresh",apiCfg.refreshHandler(dbQueries))
+	RequestRouter.Handle("POST /api/revoke",apiCfg.revokeHandler(dbQueries))
+
 	fmt.Printf("Serving files from :  %s \n on port  : %s", rootdir, port)
 	log.Fatal(Server.ListenAndServe())
 
