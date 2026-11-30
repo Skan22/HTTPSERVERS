@@ -7,7 +7,6 @@ import (
 	"log"
 	"net/http"
 
-
 	"os"
 	"sync/atomic"
 
@@ -22,7 +21,7 @@ const rootdir = "."
 type apiConfig struct {
 	fileServerHits atomic.Int32
 	platform       string
-	jwtKey string
+	jwtKey         string
 }
 
 func main() {
@@ -57,9 +56,11 @@ func main() {
 	RequestRouter.Handle("POST /api/chirps", apiCfg.CreateChirpHandler(dbQueries))
 	RequestRouter.Handle("POST /api/users", createUserHandler(dbQueries))
 	RequestRouter.Handle("GET /api/chirps/{chirpID}", GetChirpHandler(dbQueries))
+	RequestRouter.Handle("DELETE /api/chirps/{chirpID}", apiCfg.DeleteChirpHandler(dbQueries))
 	RequestRouter.Handle("POST /api/login", apiCfg.loginHandler(dbQueries))
-	RequestRouter.Handle("POST /api/refresh",apiCfg.refreshHandler(dbQueries))
-	RequestRouter.Handle("POST /api/revoke",apiCfg.revokeHandler(dbQueries))
+	RequestRouter.Handle("POST /api/refresh", apiCfg.refreshHandler(dbQueries))
+	RequestRouter.Handle("POST /api/revoke", apiCfg.revokeHandler(dbQueries))
+	RequestRouter.Handle("PUT /api/users", apiCfg.updateUserInfoHandler(dbQueries))
 
 	fmt.Printf("Serving files from :  %s \n on port  : %s", rootdir, port)
 	log.Fatal(Server.ListenAndServe())

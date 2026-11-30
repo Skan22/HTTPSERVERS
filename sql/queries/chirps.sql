@@ -8,3 +8,7 @@ SELECT * FROM chirps ORDER BY created_at ASC;
 
 -- name: GetChirpbyID :one
 SELECT * FROM chirps WHERE id = $1 ;
+
+-- name: DeleteChirpbyID :exec
+DELETE  FROM chirps WHERE id = $1 ;
+

@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func (apiCfg *apiConfig)loginHandler(dbQ *database.Queries) http.HandlerFunc {
+func (apiCfg *apiConfig) loginHandler(dbQ *database.Queries) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		type request struct {
 			Password string `json:"password"`
@@ -31,25 +31,25 @@ func (apiCfg *apiConfig)loginHandler(dbQ *database.Queries) http.HandlerFunc {
 			respondWithError(w, 401, "", err)
 			return
 		}
-		
+
 		if ok {
-			
-			Token,err:=auth.MakeJWT(uuid.UUID(User.ID),apiCfg.jwtKey,time.Duration(3600)*time.Second)
-			if err!=nil{
+
+			Token, err := auth.MakeJWT(uuid.UUID(User.ID), apiCfg.jwtKey, time.Duration(3600)*time.Second)
+			if err != nil {
 				respondWithError(w, 500, "", err)
 				return
 			}
-			RefreshTokenParam:=database.RefreshTokenParams{
-				Token: auth.MakeRefreshToken(),
+			RefreshTokenParam := database.RefreshTokenParams{
+				Token:  auth.MakeRefreshToken(),
 				UserID: User.ID,
 			}
-			RefreshToken,err:= dbQ.RefreshToken(r.Context(),RefreshTokenParam)
+			RefreshToken, err := dbQ.RefreshToken(r.Context(), RefreshTokenParam)
 			respondWithJSON(w, 200, respBodyUser{
-				ID:        uuid.UUID(User.ID),
-				CreatedAt: User.CreatedAt,
-				UpdatedAt: User.UpdatedAt,
-				Email:     User.Email,
-				Token: Token,
+				ID:           uuid.UUID(User.ID),
+				CreatedAt:    User.CreatedAt,
+				UpdatedAt:    User.UpdatedAt,
+				Email:        User.Email,
+				Token:        Token,
 				RefreshToken: RefreshToken.Token,
 			})
 		} else {

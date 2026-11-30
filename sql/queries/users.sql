@@ -10,3 +10,10 @@ DELETE FROM users;
 
 -- name: GetUserByEmail :one
 SELECT * FROM users WHERE email= $1;
+
+-- name: GetUserByID :one
+SELECT * FROM users WHERE id= $1;
+
+
+-- name: UpdateUserEmailandPassword :one
+UPDATE users SET updated_at = NOW() , email = $2 , hashed_password = $3 WHERE id = $1 RETURNING * ;
