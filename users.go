@@ -16,6 +16,7 @@ type respBodyUser struct {
 	Email        string    `json:"email"`
 	Token        string    `json:"token"`
 	RefreshToken string    `json:"refresh_token"`
+	IsChirpyRed  bool      `json:"is_chirpy_red"`
 }
 
 // no error handling or bad request logic implemented yet
@@ -39,10 +40,11 @@ func createUserHandler(dbQ *database.Queries) http.HandlerFunc {
 		DbUser, _ := dbQ.CreateUser(r.Context(), database.CreateUserParams{Email: req.Email, HashedPassword: hashed_password})
 
 		respBodyUser := respBodyUser{
-			ID:        DbUser.ID,
-			CreatedAt: DbUser.CreatedAt,
-			UpdatedAt: DbUser.UpdatedAt,
-			Email:     DbUser.Email,
+			ID:          DbUser.ID,
+			CreatedAt:   DbUser.CreatedAt,
+			UpdatedAt:   DbUser.UpdatedAt,
+			Email:       DbUser.Email,
+			IsChirpyRed: DbUser.IsChirpyRed,
 		}
 
 		dat, err := json.Marshal(&respBodyUser)
@@ -87,13 +89,13 @@ func (apiCfg *apiConfig) updateUserInfoHandler(dbQ *database.Queries) http.Handl
 		}
 
 		respBodyUser := respBodyUser{
-			ID:        User.ID,
-			CreatedAt: User.CreatedAt,
-			UpdatedAt: User.UpdatedAt,
-			Email:     User.Email,
+			ID:          User.ID,
+			CreatedAt:   User.CreatedAt,
+			UpdatedAt:   User.UpdatedAt,
+			Email:       User.Email,
+			IsChirpyRed: User.IsChirpyRed,
 		}
-		respondWithJSON(w,200,respBodyUser)
-			
-		}
-	}
+		respondWithJSON(w, 200, respBodyUser)
 
+	}
+}

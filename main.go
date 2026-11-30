@@ -22,6 +22,7 @@ type apiConfig struct {
 	fileServerHits atomic.Int32
 	platform       string
 	jwtKey         string
+	polkaKey       string
 }
 
 func main() {
@@ -32,7 +33,7 @@ func main() {
 	dbUrl := os.Getenv("DB_URL")
 	apiCfg.platform = os.Getenv("PLATFORM")
 	apiCfg.jwtKey = os.Getenv("JWT_SECRET")
-
+	apiCfg.polkaKey = os.Getenv("POLKA_KEY")
 	//JWTBytes,err:=base64.StdEncoding.DecodeString(apiCfg.jwtKey)
 
 	db, err := sql.Open("postgres", dbUrl)
@@ -61,7 +62,7 @@ func main() {
 	RequestRouter.Handle("POST /api/refresh", apiCfg.refreshHandler(dbQueries))
 	RequestRouter.Handle("POST /api/revoke", apiCfg.revokeHandler(dbQueries))
 	RequestRouter.Handle("PUT /api/users", apiCfg.updateUserInfoHandler(dbQueries))
-
+	RequestRouter.Handle("POST /api/polka/webhooks", apiCfg.polkaWebhookHandler(dbQueries))
 	fmt.Printf("Serving files from :  %s \n on port  : %s", rootdir, port)
 	log.Fatal(Server.ListenAndServe())
 

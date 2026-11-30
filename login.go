@@ -51,6 +51,7 @@ func (apiCfg *apiConfig) loginHandler(dbQ *database.Queries) http.HandlerFunc {
 				Email:        User.Email,
 				Token:        Token,
 				RefreshToken: RefreshToken.Token,
+				IsChirpyRed:  User.IsChirpyRed,
 			})
 		} else {
 			respondWithError(w, 401, "", err)
